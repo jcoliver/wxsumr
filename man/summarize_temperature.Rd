@@ -8,14 +8,18 @@ summarize_temperature(
   temperature,
   start_month,
   end_month,
-  start_day = 15,
+  start_day = 1,
   end_day = start_day,
-  growbase_low = 10,
-  growbase_high = 30,
-  na.rm = TRUE,
+  gdd_low = 10,
+  gdd_high = 30,
+  kdd_threshold,
+  bins = 4,
+  lr_years = 10,
+  na_rm = TRUE,
   wide = TRUE,
   id_index = 1,
-  date_sep = "_"
+  date_sep = "_",
+  complete_only = TRUE
 )
 }
 \arguments{
@@ -26,111 +30,145 @@ summarize_temperature(
 \item{end_month}{numeric ending month defining season (inclusive)}
 
 \item{start_day}{numeric day of starting month defining season
-(inclusive)}
+(inclusive); defaults to 1}
 
-\item{end_day}{numeric day of ending month defining season (inclusive);
-defaults to \code{start_day}}
+\item{end_day}{numeric day of ending month defining season
+(inclusive); defaults to \code{start_day}}
 
-\item{growbase_low}{numeric lower bound for calculating growing degree days
-(inclusive)}
+\item{gdd_low}{numeric lower bound for calculating growing degree
+days (inclusive); defaults to 10}
 
-\item{growbase_high}{numeric upper bound for calculating growing degree days
-(inclusive)}
+\item{gdd_high}{numeric upper bound for calculating growing degree
+days (inclusive); defaults to 30}
 
-\item{na.rm}{logical passed to summary statistic functions indicating
-treatment of \code{NA} values}
+\item{kdd_threshold}{numeric threshold temperature for calculating
+killing degree days; for each observed day, the contribution to KDD is
+\code{max(value - kdd_threshold, 0)}}
+
+\item{bins}{integer number of temperature bins to compute from
+within-season percentiles; must be between 1 and 42; defaults to 4}
+
+\item{lr_years}{integer number of strictly preceding years used to
+calculate rolling deviations and z-scores; defaults to 10}
+
+\item{na_rm}{logical passed to summary statistic functions
+indicating treatment of \code{NA} values; defaults to \code{TRUE}}
 
 \item{wide}{logical indicating whether or not to output as wide-
-formatted data}
+formatted data; defaults to \code{TRUE}}
 
-\item{id_index}{integer column index of unique site id}
+\item{id_index}{integer column index of unique site id; defaults
+to 1}
 
-\item{date_sep}{character used to delimit variable prefix from date in
-column names; defaults to underscore ("_")}
+\item{date_sep}{character used to delimit variable prefix from date
+in column names; defaults to underscore ("_")}
+
+\item{complete_only}{logical indicating whether or not to include only years 
+with complete data in output; defaults to \code{TRUE}. If \code{FALSE}, 
+resulting output may include years that did not include start and/or end of 
+defined season.}
 }
 \value{
-tibble with temperature summary statistics
+tibble with temperature summary statistics.
 If \code{wide = FALSE}, returns values for each year for each site:
 \describe{
-  \item{mean_season}{Mean temperature for the season}
-  \item{median_season}{Median temperature for the season}
-  \item{sd_season}{Standard deviation of temperature for the season}
-  \item{skew_season}{Skew of temperatures for the season, where skew is
+  \item{mean}{Mean daily temperature for the season}
+  \item{median}{Median daily temperature for the season}
+  \item{sd}{Standard deviation of daily temperature for the season}
+  \item{skew}{Skew of daily temperature for the season, where skew is
   defined by (mean - median)/sd}
-  \item{max_season}{Maximum temperature over the season}
-  \item{gdd}{Number growing degree days, defined as days with recorded
-  temperature between \code{growbase_low} and \code{growbase_high},
-  inclusive}
-  \item{tempbin20}{Number of days with temperature in the first quintile
-  (0-20th percentile)}
-  \item{tempbin40}{Number of days with temperature in the second quintile
-  (20-40th percentile)}
-  \item{tempbin60}{Number of days with temperature in the third quintile
-  (40-60th percentile)}
-  \item{tempbin80}{Number of days with temperature in the fourth quintile
-  (60-80th percentile)}
-  \item{tempbin100}{Number of days with temperature in the fifth quintile
-  (80-100th percentile)}
-  \item{mean_gdd}{Mean growing degree days across all seasons}
-  \item{sd_gdd}{Standard deviation of growing degree days across all seasons}
-  \item{dev_gdd}{Seasonal deviation from the mean number of growing degree
-  days across all seasons}
-  \item{z_gdd}{Difference between the number of growing degree days in a
-  season and the mean number of growing degree days across all seasons,
-  divided by \code{sd_gdd}}
+  \item{max}{Maximum daily temperature for the season}
+  \item{gdd}{Growing degree days for the season, calculated as
+  the sum of min(max(value - gdd_low, 0),
+  gdd_high - gdd_low) across all observed days}
+  \item{kdd}{Killing degree days for the season, calculated as
+  the sum of max(value - kdd_threshold, 0) across all observed days}
+  \item{tempbin_XX}{Share of observed days in temperature bin XX,
+  where bins are defined by within-season percentiles and XX is a
+  zero-padded bin number (e.g. tempbin_01, tempbin_02)}
+  \item{binmean_XX}{Mean of temperature values for bin XX}
+  \item{binsd_XX}{Standard deviation of temperature values for bin XX}
+  \item{dev_gdd}{Deviation of GDD from the rolling mean of the
+  preceding \code{lr_years} seasons}
+  \item{z_gdd}{Z-score of GDD relative to the preceding
+  \code{lr_years} seasons}
+  \item{dev_kdd}{Deviation of KDD from the rolling mean of the
+  preceding \code{lr_years} seasons}
+  \item{z_kdd}{Z-score of KDD relative to the preceding
+  \code{lr_years} seasons}
 }
 
-If \code{wide = TRUE}, all columns except \code{mean_gdd} and \code{sd_gdd}
-are replaced with one column for each year. For example, if the data include
-daily measurements from 1997 to 2002, there will be no \code{mean_season}
-column in the output, but will instead have columns \code{mean_season_1997},
-\code{mean_season_1998}...\code{mean_season_2002}.
+If \code{wide = TRUE}, each season-specific statistic is represented
+by a separate column for each year, with the year appended to the
+column name (e.g. \code{mean_1997}, \code{gdd_1997}).
 }
 \description{
-Uses daily site data to calculate summary temperature statistics
-for an annual season.
+Uses daily site data to calculate summary temperature
+statistics for an annual season. This function aligns with the temperature
+mode of the Stata \code{wxsum} command.
 }
 \details{
-User-defined seasons will be, at most, one year long, defined by the
-\code{start_*} and \code{end_*} parameters. Seasons \emph{can} span across
-the new year, e.g. a season can start in November and end in March. Seasons
-are enumerated by the year in which they start; i.e. if a season starts in
-November and ends in March, the output for year YYYY will be based on the
-data from November and December of YYYY and January, February, and March of
-YYYY + 1.
+User-defined seasons will be, at most, one year long, defined by
+the \code{start_*} and \code{end_*} parameters. Seasons \emph{can} span
+across the new year, e.g. a season can start in November and end in March.
+Seasons are enumerated by the year in which they start; i.e. if a season
+starts in November and ends in March, the output for year YYYY will be
+based on the data from November and December of YYYY and January,
+February, and March of YYYY + 1.
 
-By default, will return data in "long" format, with a column indicating the
-year the data correspond to (but see discussion of season enumeration above).
-If \code{wide = TRUE}, output will include a separate column for each
-statistic for each year (see \strong{Value}). For example, if \code{wide =
-FALSE} and the data include daily measurements from 1997 to 2002, the output
-will have a column \code{year} and a column \code{mean_season}. For these
-same data, if \code{wide = TRUE}, there will be no \code{year} column, but
-instead it will contain columns \code{mean_season_1997},
-\code{mean_season_1998}...\code{mean_season_2002}.
+Growing degree days (GDD) are calculated using the continuous approach:
+for each observed day, the contribution is
+\code{min(max(value - gdd_low, 0), gdd_high - gdd_low)}.
+GDD for the season is the sum of daily contributions.
+
+Killing degree days (KDD) are calculated as the cumulative sum of
+degrees above \code{kdd_threshold}: for each observed day, the
+contribution is \code{max(value - kdd_threshold, 0)}. KDD for the
+season is the sum of daily contributions.
+
+Temperature bins are computed from within-season percentiles. With
+\code{bins = 4}, the bin boundaries are at the 25th, 50th, and 75th
+percentiles; with \code{bins = 5}, at the 20th, 40th, 60th, and 80th
+percentiles, and so on. Each bin reports the share of observed days
+falling within its range.
+
+Deviations and z-scores for GDD and KDD are computed using a rolling
+window of \code{lr_years} strictly preceding seasons. If fewer than
+\code{lr_years} preceding seasons are available for a given year,
+deviations and z-scores are \code{NA} for that season.
+
+By default, returns data in "wide" format, with a separate column for
+each statistic for each year. If \code{wide = FALSE}, returns "long"
+format with a \code{season_year} column.
 }
 \examples{
 \dontrun{
-# Season defined by 15 March through 15 November
-temperature_summary <- summarize_temperature(temperature = temperature_2yr,
-                                             start_month = 3,
-                                             end_month = 11)
+# Season defined by 1 March through 1 November
+temp_summary <- summarize_temperature(
+  temperature = temp,
+  start_month = 3,
+  end_month = 11,
+  kdd_threshold = 30
+)
 
-# As example above, but output in "long" format
-temperature_summary <- summarize_temperature(temperature = temperature_2yr,
-                                             start_month = 3,
-                                             end_month = 11,
-                                             wide = FALSE)
+# Same season, long format output
+temp_summary <- summarize_temperature(
+  temperature = temp,
+  start_month = 3,
+  end_month = 11,
+  kdd_threshold = 30,
+  wide = FALSE
+)
 
-# Season defined by 30 November through 15 March
-temperature_summary <- summarize_temperature(temperature = temperature_2yr,
-                                             start_month = 11,
-                                             end_month = 3,
-                                             start_day = 30,
-                                             end_day = 15)
+# Season spanning the new year, 15 November through 15 March
+temp_summary <- summarize_temperature(
+  temperature = temp,
+  start_month = 11,
+  end_month = 3,
+  start_day = 15,
+  end_day = 15,
+  kdd_threshold = 30
+)
 }
 
-}
-\seealso{
-\code{\link{summarize_rainfall}}, \code{\link{par_summarize_temperature}}
 }

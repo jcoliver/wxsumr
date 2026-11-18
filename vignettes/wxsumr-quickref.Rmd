@@ -1,5 +1,5 @@
 ---
-title: "wxsumR Quick Reference"
+title: "wxsumr Quick Reference"
 date: "`r Sys.Date()`"
 author: Jeffrey C. Oliver
 output: 
@@ -7,7 +7,7 @@ output:
     latex_engine: xelatex
   html_document: default
 vignette: >
-  %\VignetteIndexEntry{wxsumR-quickref}
+  %\VignetteIndexEntry{wxsumr-quickref}
   %\VignetteEncoding{UTF-8}
   %\VignetteEngine{knitr::rmarkdown}
 ---
@@ -21,17 +21,17 @@ knitr::opts_chunk$set(
 
 # Preamble
 
-The wxsumR package provides functions to calculate annual summary statistics 
+The wxsumr package provides functions to calculate annual summary statistics 
 for rainfall and temperature data. The specifics of each statistic can be found 
 in the documentation for specific functions. All calculations are performed on 
 a per-site, per-season basis. This vignette provides an introduction on their 
 use and the expectations of input data.
 
-Functions and data in the wxsumR package can be made available through the 
+Functions and data in the wxsumr package can be made available through the 
 `library` command:
 
 ```{r load-package}
-library(wxsumR)
+library(wxsumr)
 ```
 
 The package includes both serial and parallel implementations, the latter being 
@@ -44,7 +44,7 @@ computer clusters may be the optimal solution.
 
 ## Input data
 
-The wxsumR functions take a data frame with two types of data:
+The wxsumr functions take a data frame with two types of data:
 
 1. A single column with a unique identifier for the site where weather 
 measurements were taken; this column can be type numeric, character, or factor.
@@ -60,33 +60,33 @@ YYYYMMDD format.
 
 ### Rainfall
 
-The included data set, `rain_2yr`, has two years of rainfall data for six 
-sites. If we look at the first four columns of data, we see:
+The included data set, `rain`, has approximately 30 years of rainfall data for 
+100 sites. If we look at the first four columns of data, we see:
 
 ```{r}
-rain_2yr[, 1:4]
+rain[, 1:4]
 ```
 
-The first column, `r colnames(rain_2yr)[1]`, contains the unique identifier for 
+The first column, `r colnames(rain)[1]`, contains the unique identifier for 
 each site. The remaining columns show daily measurements of rainfall. Note the 
 format of column names for those columns with rainfall data (columns 2 through 
-`r ncol(rain_2yr)`): `r colnames(rain_2yr)[2]` shows the format 
+`r ncol(rain)`): `r colnames(rain)[2]` shows the format 
 \<measurement\>\_YYYYMMDD as described above.
 
 ### Temperature
 
-The included data set, `temperature_2yr`, has two years of temperature data for 
-six sites. If we look at the first four columns of data, we see:
+The included data set, `temp`, has approximately 30 years of temperature data 
+for 100 sites. If we look at the first four columns of data, we see:
 
 ```{r}
-temperature_2yr[, 1:4]
+temp[, 1:4]
 ```
 
-The first column, `r colnames(temperature_2yr)[1]`, contains the unique 
+The first column, `r colnames(temp)[1]`, contains the unique 
 identifier for each site. The remaining columns show daily measurements of 
 temperature. Note the format of column names for those columns with temperature 
-data (columns 2 through `r ncol(temperature_2yr)`): 
-`r colnames(temperature_2yr)[2]` shows the format \<measurement\>\_YYYYMMDD as 
+data (columns 2 through `r ncol(temp)`): 
+`r colnames(temp)[2]` shows the format \<measurement\>\_YYYYMMDD as 
 described above.
 
 # Serial implementations
@@ -110,7 +110,7 @@ In the example above, we calculate summary statistics for the two-year data
 set, with the season starting on 15 March and ending on 15 November.
 
 ```{r rain-serial}
-rain_summary <- summarize_rainfall(rain = rain_2yr, 
+rain_summary <- summarize_rainfall(rain = rain, 
                                    start_month = 3,
                                    end_month = 11)
 ```
@@ -134,7 +134,7 @@ If you prefer the output in longer format, where values for individual seasons
 `summarize_rainfall`:
 
 ```{r rain-long}
-long_rain_summary <- summarize_rainfall(rain = rain_2yr, 
+long_rain_summary <- summarize_rainfall(rain = rain, 
                                         start_month = 3,
                                         end_month = 11,
                                         wide = FALSE)
@@ -155,11 +155,13 @@ the same minimum requirements for what is required in the function call:
 + A data frame with daily temperature data, as described in [Input data](#input-data)
 + The month in which the user-defined season starts
 + The month in which the user-defined season ends
++ The threshold for killing degree days
 
 ```{r temperature-serial}
-temperature_summary <- summarize_temperature(temperature = temperature_2yr, 
+temperature_summary <- summarize_temperature(temperature = temp, 
                                              start_month = 3,
-                                             end_month = 11)
+                                             end_month = 11,
+                                             kdd_threshold = 30)
 ```
 
 By default, the output is in wide format, with statistics for different seasons 
@@ -174,10 +176,11 @@ longer-formatted output, where the measurements for different seasons (years)
 are distributed among rows instead of columns:
 
 ```{r temperature-long}
-long_temperature_summary <- summarize_temperature(temperature = temperature_2yr, 
+long_temperature_summary <- summarize_temperature(temperature = temp, 
                                                   start_month = 3,
                                                   end_month = 11,
-                                                  wide = FALSE)
+                                                  wide = FALSE,
+                                                  kdd_threshold = 30)
 long_temperature_summary[, 1:5]
 ```
 
@@ -207,14 +210,14 @@ The call to `par_summarize_rainfall` echoes what we saw with
 `summarize_rainfall`:
 
 ```{r rain-parallel, eval = FALSE}
-par_rain_summary <- par_summarize_rainfall(rain = rain_2yr, 
+par_rain_summary <- par_summarize_rainfall(rain = rain, 
                                            start_month = 3,
                                            end_month = 11)
 ```
 
-```{r rain-parallel-run, echo = FALSE}
+```{r rain-parallel-run, echo = FALSE, eval = FALSE}
 # We have to restrict example to only two cores in order to pass checks
-par_rain_summary <- par_summarize_rainfall(rain = rain_2yr, 
+par_rain_summary <- par_summarize_rainfall(rain = rain, 
                                            start_month = 3,
                                            end_month = 11,
                                            num_cores = 2)
@@ -228,7 +231,7 @@ through the dot dot dot (`...`) notation.
 A quick glance comparing the first columns of output from the serial and 
 parallel implementations shows the results are identical.
 
-```{r compare-rain-out}
+```{r compare-rain-out, eval = FALSE}
 rain_summary[, 1:2]
 par_rain_summary[, 1:2]
 ```
@@ -237,7 +240,7 @@ To have the output in longer format, pass `wide = FALSE`, just as we did with
 `summarize_rainfall`:
 
 ```{r rain-parallel-long, eval = FALSE}
-long_par_rain_summary <- par_summarize_rainfall(rain = rain_2yr, 
+long_par_rain_summary <- par_summarize_rainfall(rain = rain, 
                                            start_month = 3,
                                            end_month = 11,
                                            wide = FALSE)
@@ -250,14 +253,14 @@ for calculations on temperature data work much the same as for the serial
 implementation:
 
 ```{r temperature-parallel, eval = FALSE}
-par_temperature_summary <- par_summarize_temperature(temperature = temperature_2yr, 
+par_temperature_summary <- par_summarize_temperature(temperature = temp, 
                                                      start_month = 3,
                                                      end_month = 11)
 ```
 
-```{r temperature-parallel-run, echo = FALSE}
+```{r temperature-parallel-run, echo = FALSE, eval = FALSE}
 # We have to restrict example to only two cores in order to pass checks
-par_temperature_summary <- par_summarize_temperature(temperature = temperature_2yr, 
+par_temperature_summary <- par_summarize_temperature(temperature = temp, 
                                                      start_month = 3,
                                                      end_month = 11,
                                                      num_cores = 2)
@@ -267,7 +270,7 @@ And if you prefer longer formatted output, where different seasons (years) are
 distributed among rows, pass `wide = FALSE`:
 
 ```{r temperature-parallel-long, eval = FALSE}
-long_par_temperature_summary <- par_summarize_temperature(temperature = temperature_2yr, 
+long_par_temperature_summary <- par_summarize_temperature(temperature = temp, 
                                                           start_month = 3,
                                                           end_month = 11,
                                                           wide = FALSE)

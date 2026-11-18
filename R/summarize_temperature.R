@@ -14,7 +14,7 @@
 #'
 #' Growing degree days (GDD) are calculated using the continuous approach:
 #' for each observed day, the contribution is
-#' \code{min(max(value - growbase_low, 0), growbase_high - growbase_low)}.
+#' \code{min(max(value - gdd_low, 0), gdd_high - gdd_low)}.
 #' GDD for the season is the sum of daily contributions.
 #'
 #' Killing degree days (KDD) are calculated as the cumulative sum of
@@ -44,9 +44,9 @@
 #' (inclusive); defaults to 1
 #' @param end_day       numeric day of ending month defining season
 #' (inclusive); defaults to \code{start_day}
-#' @param growbase_low  numeric lower bound for calculating growing degree
+#' @param gdd_low  numeric lower bound for calculating growing degree
 #' days (inclusive); defaults to 10
-#' @param growbase_high numeric upper bound for calculating growing degree
+#' @param gdd_high numeric upper bound for calculating growing degree
 #' days (inclusive); defaults to 30
 #' @param kdd_threshold numeric threshold temperature for calculating
 #' killing degree days; for each observed day, the contribution to KDD is
@@ -78,8 +78,8 @@
 #'   defined by (mean - median)/sd}
 #'   \item{max}{Maximum daily temperature for the season}
 #'   \item{gdd}{Growing degree days for the season, calculated as
-#'   the sum of min(max(value - growbase_low, 0),
-#'   growbase_high - growbase_low) across all observed days}
+#'   the sum of min(max(value - gdd_low, 0),
+#'   gdd_high - gdd_low) across all observed days}
 #'   \item{kdd}{Killing degree days for the season, calculated as
 #'   the sum of max(value - kdd_threshold, 0) across all observed days}
 #'   \item{tempbin_XX}{Share of observed days in temperature bin XX,
@@ -105,7 +105,7 @@
 #' \dontrun{
 #' # Season defined by 1 March through 1 November
 #' temp_summary <- summarize_temperature(
-#'   temperature = temperature_2yr,
+#'   temperature = temp,
 #'   start_month = 3,
 #'   end_month = 11,
 #'   kdd_threshold = 30
@@ -113,7 +113,7 @@
 #'
 #' # Same season, long format output
 #' temp_summary <- summarize_temperature(
-#'   temperature = temperature_2yr,
+#'   temperature = temp,
 #'   start_month = 3,
 #'   end_month = 11,
 #'   kdd_threshold = 30,
@@ -122,7 +122,7 @@
 #'
 #' # Season spanning the new year, 15 November through 15 March
 #' temp_summary <- summarize_temperature(
-#'   temperature = temperature_2yr,
+#'   temperature = temp,
 #'   start_month = 11,
 #'   end_month = 3,
 #'   start_day = 15,
@@ -137,14 +137,14 @@
 #' @importFrom stats median sd quantile
 summarize_temperature <- function(temperature, start_month, end_month,
                      start_day = 1, end_day = start_day,
-                     growbase_low = 10, growbase_high = 30,
+                     gdd_low = 10, gdd_high = 30,
                      kdd_threshold,
                      bins = 4, lr_years = 10,
                      na_rm = TRUE, wide = TRUE,
                      id_index = 1, date_sep = "_", complete_only = TRUE) {
   # Input validation
-  if (growbase_high <= growbase_low) {
-    stop("growbase_high (", growbase_high, ") must be greater than growbase_low (", growbase_low, ")")
+  if (gdd_high <= gdd_low) {
+    stop("gdd_high (", gdd_high, ") must be greater than gdd_low (", gdd_low, ")")
   }
   if (!is.numeric(kdd_threshold) || length(kdd_threshold) != 1) {
     stop("kdd_threshold must be a single numeric value")
@@ -193,7 +193,7 @@ summarize_temperature <- function(temperature, start_month, end_month,
   }
   
   # Daily-level statistics per season
-  gdd_range <- growbase_high - growbase_low
+  gdd_range <- gdd_high - gdd_low
   temp_summary <- temp_long |>
     dplyr::group_by(season_year, !!as.name(id_column_name)) |>
     dplyr::summarize(
@@ -206,7 +206,7 @@ summarize_temperature <- function(temperature, start_month, end_month,
       max = ifelse(test = !all(is.na(value)),
                    yes = max(value, na.rm = na_rm),
                    no = NA),
-      gdd = sum(pmin(pmax(value - growbase_low, 0, na.rm = na_rm), 
+      gdd = sum(pmin(pmax(value - gdd_low, 0, na.rm = na_rm), 
                      gdd_range, na.rm = na_rm),
                 na.rm = na_rm),
       kdd = sum(pmax(value - kdd_threshold, 0), na.rm = na_rm),

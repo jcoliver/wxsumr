@@ -7,12 +7,12 @@
 to_long(data, keep_cols = 1, date_sep = "_")
 }
 \arguments{
-\item{data}{wide format data}
+\item{data}{data.frame of wide format data}
 
-\item{keep_cols}{columns in \code{data} to retain in long format; all other
-columns will be converted to key/value pairs in long format; defaults to 1.
-This should most likely correspond to the index of the column containing the
-site unique identifier}
+\item{keep_cols}{integer vector of columns in \code{data} to retain in long 
+format; all other columns will be converted to key/value pairs in long 
+format; defaults to 1. This should most likely correspond to the index of 
+the column containing the site unique identifier}
 
 \item{date_sep}{character used to delimit variable prefix from date in
 column names; defaults to underscore ("_")}
@@ -25,8 +25,8 @@ class \code{\link[base]{Date}}.
 }
 \description{
 \code{to_long} transforms wide-formatted data, where each
-column respresents an observation for a specific day for a specific site, to
-wide-formatted data, where each row corresponds to an observation for a
+column represents an observation for a specific day for a specific site, to
+long-formatted data, where each row corresponds to an observation for a
 single day for a specific site.
 }
 \details{
@@ -35,7 +35,7 @@ unique identifier (i.e. a site ID column) and remaining columns are daily
 measurements of a variable in question (i.e rainfall, temperature).
 Remaining column names are assumed to have a prefix, a separator character,
 and date in YYYYMMDD format. For example, rainfall data column names would
-be something like "rf_19830325". Character strings occuring before
+be something like "rf_19830325". Character strings occurring before
 delimiter are not used. The character string in column names corresponding
 to date are used to extract the date (YYYYMMDD).
 
@@ -46,7 +46,7 @@ warning will be thrown.
 \examples{
 \dontrun{
 # to_long is not exported, so we use triple-colon (:::)
-rain_long <- wxsumR:::to_long(data = rain_2yr)
+rain_long <- wxsumr:::to_long(data = rain_2yr)
 }
 
 }

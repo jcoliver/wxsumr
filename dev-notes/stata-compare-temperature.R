@@ -28,9 +28,9 @@ devtools::load_all() # to make sure the package is loaded
 # (default start_day = 1)
 # (default end_day = 1)
 
-temperature <- readRDS(file = "data/temp.rds")
+# temperature <- readRDS(file = "data/temp.rds")
 start_time <- Sys.time()
-result_wxsumr <- summarize_temperature(temperature = temperature, 
+result_wxsumr <- summarize_temperature(temperature = temp, 
                                        start_month = 11, end_month = 2, 
                                        growbase_low = 8, growbase_high = 32,
                                        kdd_threshold = 32)

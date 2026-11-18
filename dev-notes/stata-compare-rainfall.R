@@ -31,7 +31,7 @@ devtools::load_all() # to make sure the package is loaded
 # date_sep <- "_"
 # complete_only <- TRUE
 
-rain <- readRDS(file = "data/rain.rds")
+# rain <- readRDS(file = "data/rain.rds")
 start_time <- Sys.time()
 result_wxsumr <- summarize_rainfall(rain = rain, 
                                     start_month = 5, 

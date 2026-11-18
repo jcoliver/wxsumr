@@ -1,13 +1,13 @@
-#' wxsumR: A package for calculating annual summary statistics of site-
+#' wxsumr: A package for calculating annual summary statistics of site-
 #' specific climate data
 #'
-#' The wxsumR package provides functions for two types of daily data:
+#' The wxsumr package provides functions for two types of daily data:
 #' rainfall and temperature. The resulting output from the functions are a
 #' variety of summary statistics (mean, standard deviation, etc.). See
 #' documentation for each function for full details of the statistics being
 #' calculated.
 #'
-#' @section wxsumR functions:
+#' @section wxsumr functions:
 #' The two primary functions are:
 #' \itemize{
 #'   \item \code{\link{summarize_rainfall}}
@@ -29,9 +29,9 @@
 #' consider using the serial functions. This will take longer, but is less
 #' likely to crash your well-meaning but not quite up to the task laptop from
 #' six years ago. One example of how this can be implemented can be found in the
-#' wxsumR Quick Reference vignette.
+#' wxsumr Quick Reference vignette.
 #'
-#' @section wxsumR data:
+#' @section wxsumr data:
 #' Sample datasets for both rainfall and temperature are provided as examples.
 #'
 #' These datasets illustrate the expected format of input as well as column
@@ -41,6 +41,5 @@
 #' see documentation for \code{date_sep} parameter in
 #' \code{\link{summarize_rainfall}} or \code{\link{summarize_temperature}}.
 #'
-#' @docType package
-#' @name wxsumR
-NULL
+#' @keywords internal
+"_PACKAGE"

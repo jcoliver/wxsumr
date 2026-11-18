@@ -69,6 +69,10 @@
 #'   equal to \code{rain_threshold}}
 #'   \item{dry}{Longest stretch of consecutive days with rainfall less than
 #'   \code{rain_threshold} contained within the season}
+#'   \item{dry_start}{Stretch of consecutive days with rainfall less than 
+#'   \code{rain_threshold} at the beginning of the season}
+#'   \item{dry_end}{Stretch of consecutive days with rainfall less than 
+#'   \code{rain_threshold} at the end of the season}
 #'   \item{dev_total}{Deviation of total seasonal rainfall from the
 #'   rolling mean of the preceding \code{lr_years} seasons}
 #'   \item{z_total}{Z-score of total seasonal rainfall relative to
@@ -89,14 +93,14 @@
 #' \dontrun{
 #' # Season defined by 1 May through 1 October
 #' rain_summary <- summarize_rainfall(
-#'   rain = rain_2yr,
+#'   rain = rain,
 #'   start_month = 5,
 #'   end_month = 10
 #' )
 #'
 #' # Same season, long format output
 #' rain_summary <- summarize_rainfall(
-#'   rain = rain_2yr,
+#'   rain = rain,
 #'   start_month = 5,
 #'   end_month = 10,
 #'   wide = FALSE
@@ -104,7 +108,7 @@
 #'
 #' # Season spanning the new year, 15 November through 15 March
 #' rain_summary <- summarize_rainfall(
-#'   rain = rain_2yr,
+#'   rain = rain,
 #'   start_month = 11,
 #'   end_month = 3,
 #'   start_day = 15,

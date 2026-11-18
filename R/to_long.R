@@ -34,7 +34,7 @@
 #' @examples
 #' \dontrun{
 #' # to_long is not exported, so we use triple-colon (:::)
-#' rain_long <- wxsumR:::to_long(data = rain_2yr)
+#' rain_long <- wxsumr:::to_long(data = rain_2yr)
 #' }
 #'
 #' @import tidyr

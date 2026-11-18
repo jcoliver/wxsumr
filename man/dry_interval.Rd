@@ -8,7 +8,7 @@ dry_interval(
   x,
   rain_cutoff = 1,
   period = c("start", "mid", "end"),
-  na.rm = TRUE
+  na_rm = TRUE
 )
 }
 \arguments{
@@ -18,8 +18,8 @@ dry_interval(
 
 \item{period}{period to measure longest dry spell; see \code{value}}
 
-\item{na.rm}{logical indicating treatment of \code{NA} values; by
-default, \code{na.rm = TRUE}, \code{NA} values are ignored. If set to
+\item{na_rm}{logical indicating treatment of \code{NA} values; by
+default, \code{na_rm = TRUE}, \code{NA} values are ignored. If set to
 \code{FALSE}, any \code{NA} values in \code{x} will result in a return value
 of \code{NA}}
 }
@@ -48,14 +48,14 @@ are categorized as dry.
 }
 \details{
 Missing values are not simply removed for purpose of calculation.
-If \code{x} includes \code{NA} values and \code{na.rm = FALSE}, \code{NA} is
+If \code{x} includes \code{NA} values and \code{na_rm = FALSE}, \code{NA} is
 returned. However, when \code{x} includes \code{NA} values and
-\code{na.rm = TRUE}, special consideration is required. In contrast with
+\code{na_rm = TRUE}, special consideration is required. In contrast with
 other methods, \code{NA} cannot be dropped without significant implications
 on calculations. Consider a vector of \code{c(0, 0, NA, 0)}. If \code{NA}
 values are removed, the vector reduces to \code{c(0, 0, 0)} and the longest
 consectutive stretch of dry days becomes 3. This is not an accurate
-representation of the data. Instead, when \code{na.rm = TRUE}, vectors with
+representation of the data. Instead, when \code{na_rm = TRUE}, vectors with
 \code{NA} values will evaluate missing values as non-dry days. In the
 example above, this results in the longest dry interval being 2. This
 provides a more accurate representation of dry day intervals based on
@@ -65,18 +65,18 @@ non-missing data.
 \dontrun{
   rain <- c(0, 2, 3, 0, 0, 2, 0, 3, 0, 0, 0)
   # Longest interval at the end of season
-  dry_test <- wxsumR:::dry_interval(x = rain, period = "end")
+  dry_test <- wxsumr:::dry_interval(x = rain, period = "end")
   dry_test
   # 3
 
   # Longest interval in middle of season
-  dry_test <- wxsumR:::dry_interval(x = rain, period = "mid")
+  dry_test <- wxsumr:::dry_interval(x = rain, period = "mid")
   dry_test
   # 2
 
   # Longest interval at start of season, considering days with rain of 2 or
   # lower (unitless) as dry days
-  dry_test <- wxsumR:::dry_interval(x = rain, rain_cutoff = 2, period = "start")
+  dry_test <- wxsumr:::dry_interval(x = rain, rain_cutoff = 2, period = "start")
   dry_test
   # 2
 }

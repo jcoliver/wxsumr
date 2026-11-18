@@ -7,15 +7,18 @@ export(summarize_temperature)
 import(dplyr)
 import(parallel)
 import(tidyr)
-importFrom(lubridate,as_date)
-importFrom(lubridate,year)
-importFrom(rlang,.data)
-importFrom(stats,median)
-importFrom(stats,na.omit)
-importFrom(stats,quantile)
-importFrom(stats,sd)
-importFrom(stringr,str_c)
-importFrom(stringr,str_split)
-importFrom(stringr,str_sub)
+importFrom(lubridate,
+  as_date,
+  year
+)
+importFrom(stats,
+  median,
+  quantile,
+  sd
+)
+importFrom(stringr,
+  str_c,
+  str_split,
+  str_sub
+)
 importFrom(tidyr,drop_na)
-importFrom(utils,read.csv)
