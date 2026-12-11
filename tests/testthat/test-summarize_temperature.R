@@ -1,0 +1,84 @@
+# Small single-site data set covering 1 - 9 January 2020
+make_temp <- function(values) {
+  wide <- data.frame(hhid = 1, t(values))
+  names(wide)[-1] <- sprintf("tmp_202001%02d", seq_along(values))
+  wide
+}
+
+# Days >= 30: T T F T T T F T T
+temps <- c(31, 30, 25, 32, 33, 30, 20, 30, 35)
+
+summarize_toy <- function(values, ...) {
+  summarize_temperature(make_temp(values), start_month = 1, end_month = 1,
+                        start_day = 1, end_day = length(values),
+                        wide = FALSE, ...)
+}
+
+test_that("heat day counts and share use heat_threshold inclusively", {
+  result <- summarize_toy(temps, heat_threshold = 30)
+  expect_equal(result$heatdays, 7)
+  expect_equal(result$pct_heatdays, 7 / 9)
+
+  result <- summarize_toy(temps, heat_threshold = 31)
+  expect_equal(result$heatdays, 4)
+  expect_equal(result$pct_heatdays, 4 / 9)
+})
+
+test_that("heat interval statistics count consecutive heat days", {
+  result <- summarize_toy(temps, heat_threshold = 30)
+  expect_equal(result$heat_start, 2)
+  expect_equal(result$heat, 3)
+  expect_equal(result$heat_end, 2)
+})
+
+test_that("heat interval statistics include days equal to heat_threshold", {
+  # Only days of exactly 30 are heat days at the ends; interior run of 30s
+  x <- c(30, 20, 30, 30, 30, 20, 30)
+  result <- summarize_toy(x, heat_threshold = 30)
+  expect_equal(result$heat_start, 1)
+  expect_equal(result$heat, 3)
+  expect_equal(result$heat_end, 1)
+})
+
+test_that("heat interval statistics are zero when no heat days occur", {
+  result <- summarize_toy(c(20, 21, 22, 23), heat_threshold = 30)
+  expect_equal(result$heatdays, 0)
+  expect_equal(result$pct_heatdays, 0)
+  expect_equal(result$heat_start, 0)
+  expect_equal(result$heat, 0)
+  expect_equal(result$heat_end, 0)
+})
+
+test_that("heat statistics match longest_interval with greater/inclusive", {
+  result <- summarize_toy(temps, heat_threshold = 32)
+  for (p in c("start", "mid", "end")) {
+    col <- c(start = "heat_start", mid = "heat", end = "heat_end")[[p]]
+    expect_equal(result[[col]],
+                 longest_interval(temps, threshold = 32, direction = "greater",
+                                  inclusive = TRUE, period = p))
+  }
+})
+
+test_that("missing days interrupt heat intervals when na_rm = TRUE", {
+  x <- c(20, 31, 31, NA, 31, 20, 31)
+  result <- summarize_toy(x, heat_threshold = 30)
+  expect_equal(result$heat, 2)
+  expect_equal(result$heatdays, 4)
+  # Share uses all days, including missing, as denominator
+  expect_equal(result$pct_heatdays, 4 / 7)
+})
+
+test_that("heat outputs appear in wide output", {
+  result <- summarize_temperature(make_temp(temps), start_month = 1,
+                                  end_month = 1, start_day = 1, end_day = 9,
+                                  heat_threshold = 30)
+  expect_true(all(c("pct_heatdays_2020", "heat_start_2020", "heat_2020",
+                    "heat_end_2020") %in% names(result)))
+})
+
+test_that("kdd_base defaults to heat_threshold", {
+  default <- summarize_toy(temps, heat_threshold = 30)
+  explicit <- summarize_toy(temps, heat_threshold = 30, kdd_base = 30)
+  expect_equal(default$kdd, explicit$kdd)
+  expect_equal(default$kdd, sum(pmax(temps - 30, 0)))
+})

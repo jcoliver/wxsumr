@@ -155,13 +155,13 @@ the same minimum requirements for what is required in the function call:
 + A data frame with daily temperature data, as described in [Input data](#input-data)
 + The month in which the user-defined season starts
 + The month in which the user-defined season ends
-+ The threshold for killing degree days
++ The threshold for heat days (also used for killing degree days)
 
 ```{r temperature-serial}
 temperature_summary <- summarize_temperature(temperature = temp, 
                                              start_month = 3,
                                              end_month = 11,
-                                             kdd_threshold = 30)
+                                             heat_threshold = 30)
 ```
 
 By default, the output is in wide format, with statistics for different seasons 
@@ -180,7 +180,7 @@ long_temperature_summary <- summarize_temperature(temperature = temp,
                                                   start_month = 3,
                                                   end_month = 11,
                                                   wide = FALSE,
-                                                  kdd_threshold = 30)
+                                                  heat_threshold = 30)
 long_temperature_summary[, 1:5]
 ```
 

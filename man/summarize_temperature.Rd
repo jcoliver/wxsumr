@@ -42,9 +42,14 @@ days (inclusive); defaults to 10}
 \item{gdd_high}{numeric upper bound for calculating growing degree
 days (inclusive); defaults to 30}
 
+\item{heat_threshold}{numeric value for daily temperature to be counted
+as a heat day; defaults to 30. Also used for killing degree day calculation 
+if \code{kdd_base} is not provided}
+
 \item{kdd_base}{numeric threshold temperature for calculating
 killing degree days; for each observed day, the contribution to KDD is
-\code{max(value - kdd_base, 0)}}
+\code{max(value - kdd_base, 0)}; only necessary if different from 
+\code{heat_threshold}}
 
 \item{bins}{integer number of temperature bins to compute from
 within-season percentiles; must be between 1 and 42; defaults to 4}
@@ -82,6 +87,17 @@ If \code{wide = FALSE}, returns values for each year for each site:
   \item{gdd}{Growing degree days for the season, calculated as
   the sum of min(max(value - gdd_low, 0),
   gdd_high - gdd_low) across all observed days}
+  \item{heatdays}{Number of days with temperature greater than or equal
+  to \code{heat_threshold}}
+  \item{pct_heatdays}{Share of observed days with temperature greater
+  than or equal to \code{heat_threshold}}
+  \item{heat}{Longest stretch of consecutive days with temperature
+  greater than or equal to \code{heat_threshold} contained within the
+  season}
+  \item{heat_start}{Stretch of consecutive days with temperature greater
+  than or equal to \code{heat_threshold} at the beginning of the season}
+  \item{heat_end}{Stretch of consecutive days with temperature greater
+  than or equal to \code{heat_threshold} at the end of the season}
   \item{kdd}{Killing degree days for the season, calculated as
   the sum of max(value - kdd_base, 0) across all observed days}
   \item{tempbin_XX}{Share of observed days in temperature bin XX,
@@ -132,6 +148,12 @@ Temperature bins are computed from within-season percentiles. With
 percentiles; with \code{bins = 5}, at the 20th, 40th, 60th, and 80th
 percentiles, and so on. Each bin reports the share of observed days
 falling within its range.
+
+Heat days are days with temperature greater than or equal to
+\code{heat_threshold}. The heat interval statistics (\code{heat},
+\code{heat_start}, \code{heat_end}) count consecutive heat days, analogous
+to the dry interval statistics of \code{\link{summarize_rainfall}}. When
+\code{na_rm = TRUE}, missing days interrupt a run of heat days.
 
 Deviations and z-scores for GDD and KDD are computed using a rolling
 window of \code{lr_years} strictly preceding seasons. If fewer than

@@ -28,6 +28,12 @@
 #' percentiles, and so on. Each bin reports the share of observed days
 #' falling within its range.
 #'
+#' Heat days are days with temperature greater than or equal to
+#' \code{heat_threshold}. The heat interval statistics (\code{heat},
+#' \code{heat_start}, \code{heat_end}) count consecutive heat days, analogous
+#' to the dry interval statistics of \code{\link{summarize_rainfall}}. When
+#' \code{na_rm = TRUE}, missing days interrupt a run of heat days.
+#'
 #' Deviations and z-scores for GDD and KDD are computed using a rolling
 #' window of \code{lr_years} strictly preceding seasons. If fewer than
 #' \code{lr_years} preceding seasons are available for a given year,
@@ -48,9 +54,13 @@
 #' days (inclusive); defaults to 10
 #' @param gdd_high numeric upper bound for calculating growing degree
 #' days (inclusive); defaults to 30
+#' @param heat_threshold numeric value for daily temperature to be counted
+#' as a heat day; defaults to 30. Also used for killing degree day calculation 
+#' if \code{kdd_base} is not provided
 #' @param kdd_base numeric threshold temperature for calculating
 #' killing degree days; for each observed day, the contribution to KDD is
-#' \code{max(value - kdd_base, 0)}
+#' \code{max(value - kdd_base, 0)}; only necessary if different from 
+#' \code{heat_threshold}
 #' @param bins          integer number of temperature bins to compute from
 #' within-season percentiles; must be between 1 and 42; defaults to 4
 #' @param lr_years      integer number of strictly preceding years used to
@@ -80,6 +90,17 @@
 #'   \item{gdd}{Growing degree days for the season, calculated as
 #'   the sum of min(max(value - gdd_low, 0),
 #'   gdd_high - gdd_low) across all observed days}
+#'   \item{heatdays}{Number of days with temperature greater than or equal
+#'   to \code{heat_threshold}}
+#'   \item{pct_heatdays}{Share of observed days with temperature greater
+#'   than or equal to \code{heat_threshold}}
+#'   \item{heat}{Longest stretch of consecutive days with temperature
+#'   greater than or equal to \code{heat_threshold} contained within the
+#'   season}
+#'   \item{heat_start}{Stretch of consecutive days with temperature greater
+#'   than or equal to \code{heat_threshold} at the beginning of the season}
+#'   \item{heat_end}{Stretch of consecutive days with temperature greater
+#'   than or equal to \code{heat_threshold} at the end of the season}
 #'   \item{kdd}{Killing degree days for the season, calculated as
 #'   the sum of max(value - kdd_base, 0) across all observed days}
 #'   \item{tempbin_XX}{Share of observed days in temperature bin XX,
@@ -221,9 +242,20 @@ summarize_temperature <- function(temperature, start_month, end_month,
                      gdd_range, na.rm = na_rm),
                 na.rm = na_rm),
       heatdays = sum(x = value >= heat_threshold, na.rm = na_rm),
-      pct_heatdays = sum(x = value >= rain_threshold, na.rm = na_rm) /
+      pct_heatdays = sum(x = value >= heat_threshold, na.rm = na_rm) /
         dplyr::n(),
-      # TODO: Add heat interval calc here
+      heat = longest_interval(
+        x = value, threshold = heat_threshold,
+        direction = "greater", inclusive = TRUE,
+        period = "mid", na_rm = na_rm),
+      heat_start = longest_interval(
+        x = value, threshold = heat_threshold,
+        direction = "greater", inclusive = TRUE,
+        period = "start", na_rm = na_rm),
+      heat_end = longest_interval(
+        x = value, threshold = heat_threshold,
+        direction = "greater", inclusive = TRUE,
+        period = "end", na_rm = na_rm),
       kdd = sum(pmax(value - kdd_base, 0), na.rm = na_rm),
       .groups = "drop")
   
