@@ -34,10 +34,10 @@
 #' to the dry interval statistics of \code{\link{summarize_rainfall}}. When
 #' \code{na_rm = TRUE}, missing days interrupt a run of heat days.
 #'
-#' Deviations and z-scores for GDD and KDD are computed using a rolling
-#' window of \code{lr_years} strictly preceding seasons. If fewer than
-#' \code{lr_years} preceding seasons are available for a given year,
-#' deviations and z-scores are \code{NA} for that season.
+#' Deviations and z-scores for GDD, KDD, heat day count, and heat day share
+#' are computed using a rolling window of \code{lr_years} strictly preceding
+#' seasons. If fewer than \code{lr_years} preceding seasons are available for
+#' a given year, deviations and z-scores are \code{NA} for that season.
 #'
 #' By default, returns data in "wide" format, with a separate column for
 #' each statistic for each year. If \code{wide = FALSE}, returns "long"
@@ -116,6 +116,14 @@
 #'   preceding \code{lr_years} seasons}
 #'   \item{z_kdd}{Z-score of KDD relative to the preceding
 #'   \code{lr_years} seasons}
+#'   \item{dev_heatdays}{Deviation of heat day count from the rolling mean of
+#'   the preceding \code{lr_years} seasons}
+#'   \item{z_heatdays}{Z-score of heat day count relative to the preceding
+#'   \code{lr_years} seasons}
+#'   \item{dev_pct_heatdays}{Deviation of heat day share from the rolling mean
+#'   of the preceding \code{lr_years} seasons}
+#'   \item{z_pct_heatdays}{Z-score of heat day share relative to the
+#'   preceding \code{lr_years} seasons}
 #' }
 #'
 #' If \code{wide = TRUE}, each season-specific statistic is represented
@@ -273,7 +281,7 @@ summarize_temperature <- function(temperature, start_month, end_month,
   temp_summary <- dplyr::left_join(temp_summary, temp_bins,
                                    by = c("season_year", id_column_name))
   
-  # Rolling deviations and z-scores for GDD
+  # Rolling deviations and z-scores for GDD, KDD, and heat days
   # Sort by site and season year so rolling window works correctly
   temp_summary <- dplyr::arrange(temp_summary, 
                                  !!as.name(id_column_name),
@@ -293,7 +301,19 @@ summarize_temperature <- function(temperature, start_month, end_month,
                              lr_years = lr_years),
       z_kdd = .rolling_z(values = kdd,
                          years = season_year,
-                         lr_years = lr_years)) |>
+                         lr_years = lr_years),
+      dev_heatdays = .rolling_dev(values = heatdays,
+                                  years = season_year,
+                                  lr_years = lr_years),
+      z_heatdays = .rolling_z(values = heatdays,
+                              years = season_year,
+                              lr_years = lr_years),
+      dev_pct_heatdays = .rolling_dev(values = pct_heatdays,
+                                      years = season_year,
+                                      lr_years = lr_years),
+      z_pct_heatdays = .rolling_z(values = pct_heatdays,
+                                  years = season_year,
+                                  lr_years = lr_years)) |>
     dplyr::ungroup()
   
   # Do summary stats calculations for temperature bins, using join *after* the 

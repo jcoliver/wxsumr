@@ -82,3 +82,40 @@ test_that("kdd_base defaults to heat_threshold", {
   expect_equal(default$kdd, explicit$kdd)
   expect_equal(default$kdd, sum(pmax(temps - 30, 0)))
 })
+
+test_that("heat day counts and shares get rolling deviations and z-scores", {
+  # Three seasons (1 - 5 January, 2020 - 2022) with 1, 3, and 4 heat days
+  yearly <- list("2020" = c(35, 20, 20, 20, 20),
+                 "2021" = c(35, 35, 35, 20, 20),
+                 "2022" = c(35, 35, 35, 35, 20))
+  values <- unlist(yearly, use.names = FALSE)
+  wide <- data.frame(hhid = 1, t(values))
+  names(wide)[-1] <- unlist(lapply(names(yearly), function(y) {
+    sprintf("tmp_%s01%02d", y, 1:5)
+  }))
+
+  result <- summarize_temperature(wide, start_month = 1, end_month = 1,
+                                  start_day = 1, end_day = 5,
+                                  heat_threshold = 30, lr_years = 2,
+                                  wide = FALSE)
+  result <- result[order(result$season_year), ]
+
+  expect_equal(result$heatdays, c(1, 3, 4))
+  # Only the final season has lr_years = 2 preceding seasons
+  expect_equal(result$dev_heatdays, c(NA, NA, 4 - mean(c(1, 3))))
+  expect_equal(result$z_heatdays,
+               c(NA, NA, (4 - mean(c(1, 3))) / sd(c(1, 3))))
+  expect_equal(result$dev_pct_heatdays,
+               c(NA, NA, 4 / 5 - mean(c(1, 3) / 5)))
+  expect_equal(result$z_pct_heatdays,
+               c(NA, NA, (4 / 5 - mean(c(1, 3) / 5)) / sd(c(1, 3) / 5)))
+
+  # Wide output keeps only years with sufficient history
+  wide_result <- summarize_temperature(wide, start_month = 1, end_month = 1,
+                                       start_day = 1, end_day = 5,
+                                       heat_threshold = 30, lr_years = 2)
+  expect_true(all(c("dev_heatdays_2022", "z_heatdays_2022",
+                    "dev_pct_heatdays_2022", "z_pct_heatdays_2022") %in%
+                    names(wide_result)))
+  expect_false("dev_heatdays_2020" %in% names(wide_result))
+})
