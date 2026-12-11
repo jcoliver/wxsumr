@@ -30,7 +30,9 @@ summarize_rainfall(
 (inclusive); defaults to 1}
 
 \item{end_day}{numeric day of ending month defining season
-(inclusive); defaults to \code{start_day}}
+(inclusive); defaults to \code{start_day}
+If a day does not exist in the month for a given year (e.g. 31 April, or
+29 February in a non-leap year), the last day of the month is used.}
 
 \item{rain_threshold}{numeric minimum value for daily rainfall to be counted
 as a rain day; defaults to 1}

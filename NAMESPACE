@@ -9,6 +9,8 @@ import(parallel)
 import(tidyr)
 importFrom(lubridate,
   as_date,
+  days_in_month,
+  make_date,
   year
 )
 importFrom(stats,

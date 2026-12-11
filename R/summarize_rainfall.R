@@ -28,6 +28,8 @@
 #' (inclusive); defaults to 1
 #' @param end_day        numeric day of ending month defining season
 #' (inclusive); defaults to \code{start_day}
+#' If a day does not exist in the month for a given year (e.g. 31 April, or
+#' 29 February in a non-leap year), the last day of the month is used.
 #' @param rain_threshold numeric minimum value for daily rainfall to be counted
 #' as a rain day; defaults to 1
 #' @param lr_years       integer number of strictly preceding years used to
@@ -147,10 +149,15 @@ summarize_rainfall <- function(rain, start_month, end_month,
   # Drop incomplete years (seasons) as appropriate
   if (complete_only) {
     # Find out which sites & season years have start day and end day
+    # (using the same boundary dates as season_year, so days that do not exist
+    # in a month, e.g. 31 April, fall back to the last day of the month)
     have_start_end <- rain_long |> 
+      dplyr::filter(
+        date == .season_boundary(years = lubridate::year(date),
+                                 month = start_month, day = start_day) |
+          date == .season_boundary(years = lubridate::year(date),
+                                   month = end_month, day = end_day)) |>
       dplyr::group_by(season_year, !!as.name(id_column_name)) |>
-      dplyr::filter((lubridate::month(date) == start_month & lubridate::day(date) == start_day) |
-                      (lubridate::month(date) == end_month & lubridate::day(date) == end_day)) |>
       dplyr::summarize(start_end_count = n(), .groups = "drop_last") |>
       ungroup() |>
       filter(start_end_count == 2) |>

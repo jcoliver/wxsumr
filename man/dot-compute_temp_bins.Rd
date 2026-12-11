@@ -15,7 +15,9 @@
 }
 \value{
 named list with one element per bin (tempbin_01, tempbin_02,
-etc.), each containing the share of observed days in that bin
+etc.), each containing the share of observed days in that bin,
+or \code{NA} for every bin if there are fewer observed values than bins, or
+if \code{values} includes \code{NA} and \code{na_rm = FALSE}
 }
 \description{
 Computes the share of observed days falling into each of

@@ -33,6 +33,12 @@ season spanning November through March would be 1984).
 \description{
 Value for season year for observation
 }
+\details{
+If \code{start_day} or \code{end_day} does not exist in the
+relevant month of a given year (e.g. 31 April, or 29 February in a non-leap
+year), the last day of that month is used instead for that year. Missing
+values in \code{x} result in \code{NA}.
+}
 \examples{
 \dontrun{
 dates <- as.Date(x = c("1983-12-15", "1984-03-01", "1984-12-15", "1985-03-01"))

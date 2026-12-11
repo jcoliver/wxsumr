@@ -50,6 +50,8 @@
 #' (inclusive); defaults to 1
 #' @param end_day       numeric day of ending month defining season
 #' (inclusive); defaults to \code{start_day}
+#' If a day does not exist in the month for a given year (e.g. 31 April, or
+#' 29 February in a non-leap year), the last day of the month is used.
 #' @param gdd_low  numeric lower bound for calculating growing degree
 #' days (inclusive); defaults to 10
 #' @param gdd_high numeric upper bound for calculating growing degree
@@ -217,10 +219,15 @@ summarize_temperature <- function(temperature, start_month, end_month,
   # Drop incomplete years (seasons) as appropriate
   if (complete_only) {
     # Find out which sites & season years have start day and end day
+    # (using the same boundary dates as season_year, so days that do not exist
+    # in a month, e.g. 31 April, fall back to the last day of the month)
     have_start_end <- temp_long |> 
+      dplyr::filter(
+        date == .season_boundary(years = lubridate::year(date),
+                                 month = start_month, day = start_day) |
+          date == .season_boundary(years = lubridate::year(date),
+                                   month = end_month, day = end_day)) |>
       dplyr::group_by(season_year, !!as.name(id_column_name)) |>
-      dplyr::filter((lubridate::month(date) == start_month & lubridate::day(date) == start_day) |
-                      (lubridate::month(date) == end_month & lubridate::day(date) == end_day)) |>
       dplyr::summarize(start_end_count = n(), .groups = "drop_last") |>
       dplyr::ungroup() |>
       dplyr::filter(start_end_count == 2) |>
@@ -382,7 +389,9 @@ summarize_temperature <- function(temperature, start_month, end_month,
 #' @param na_rm  logical indicating treatment of \code{NA} values
 #'
 #' @return named list with one element per bin (tempbin_01, tempbin_02,
-#' etc.), each containing the share of observed days in that bin
+#' etc.), each containing the share of observed days in that bin,
+#' or \code{NA} for every bin if there are fewer observed values than bins, or
+#' if \code{values} includes \code{NA} and \code{na_rm = FALSE}
 #'
 #' @keywords internal
 .compute_temp_bins <- function(values, bins, na_rm) {
@@ -397,7 +406,15 @@ summarize_temperature <- function(temperature, start_month, end_month,
   result <- stats::setNames(object = as.list(rep(NA_real_, bins)),
                             nm = sprintf("tempbin_%02d", seq_len(bins)))
   
-  if (n_obs < bins) {
+  # Not enough values to fill bins, or missing values that were not removed
+  # (na_rm = FALSE), result in NA for all bins
+  if (n_obs < bins || anyNA(observed)) {
+    return(result)
+  }
+  
+  # A single bin holds all observed values; there are no quantile boundaries
+  if (bins == 1) {
+    result[["tempbin_01"]] <- 1
     return(result)
   }
   

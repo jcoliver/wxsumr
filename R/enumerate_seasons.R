@@ -14,7 +14,9 @@
 #' @param start_day    numeric day of starting month defining season
 #' (inclusive); defaults to 15
 #' @param end_day      numeric day of ending month defining season (inclusive);
-#' defaults to \code{start_day}
+#' defaults to \code{start_day}. If a day does not exist in the month for a
+#' given year (e.g. 31 April), the last day of the month is used; see
+#' \code{\link{season_year}}
 #'
 #' @return A copy of the passed \code{data} data frame with an additional
 #' column, \code{season_year} indicating the year of the season that the
@@ -100,8 +102,12 @@ enumerate_seasons <- function(data, start_month, end_month, start_day = 15,
 #'                   end_day = 15)
 #' }
 #'
-#' @importFrom lubridate year as_date
-#' @importFrom stringr str_c
+#' @details If \code{start_day} or \code{end_day} does not exist in the
+#' relevant month of a given year (e.g. 31 April, or 29 February in a non-leap
+#' year), the last day of that month is used instead for that year. Missing
+#' values in \code{x} result in \code{NA}.
+#'
+#' @importFrom lubridate year
 season_year <- function(x, start_month, end_month, start_day = 15,
                         end_day = start_day) {
   # Will hold return value (sy = season year)
@@ -110,38 +116,62 @@ season_year <- function(x, start_month, end_month, start_day = 15,
   # The year of observation in x
   obs_year <- lubridate::year(x)
 
-  # Starting and ending dates based on x's year. A little funky, but sprintf 
-  # ensures two-digit month and days, and specifying YYYYMMDD format for 
-  # lubridate::as_date adds minor improvement over creating a YYYY-MM-DD string
-  start_OBSY <- lubridate::as_date(stringr::str_c(obs_year, 
-                                                  sprintf("%02d", start_month), 
-                                                  sprintf("%02d", start_day)),
-                                   format = "%Y%m%d")
-  end_OBSY <- lubridate::as_date(stringr::str_c(obs_year, 
-                                                sprintf("%02d", end_month), 
-                                                sprintf("%02d", end_day)),
-                                 format = "%Y%m%d")
+  # Starting and ending dates based on x's year
+  start_OBSY <- .season_boundary(years = obs_year, month = start_month,
+                                 day = start_day)
+  end_OBSY <- .season_boundary(years = obs_year, month = end_month,
+                               day = end_day)
 
   # Logic for extracting season year depends on whether or not season includes
-  # the new year
+  # the new year. Using which() so missing values in x are never in season
   if (start_month > end_month) {
     # Season INCLUDES the new year
 
     # If x occurs after both start and end for year of observation, it is in
     # season and its season_year is just the year of the observation
-    sy[x >= start_OBSY & x >= end_OBSY] <- obs_year[x >= start_OBSY & x >= end_OBSY]
+    late <- which(x >= start_OBSY & x >= end_OBSY)
+    sy[late] <- obs_year[late]
 
     # If x occurs before both start and end for the year of observation, it is
     # in season and its season_year is the year *prior* to the year of the
     # observation
-    sy[x < start_OBSY & x <= end_OBSY] <- obs_year[x < start_OBSY & x <= end_OBSY] - 1
+    early <- which(x < start_OBSY & x <= end_OBSY)
+    sy[early] <- obs_year[early] - 1
   } else {
     # Season EXCLUDES the new year
 
     # If observation is after start in year of observation and before end in
     # year of observation, it is in season and season_year is the year of the
     # observation
-    sy[x >= start_OBSY & x <= end_OBSY] <- obs_year[x >= start_OBSY & x <= end_OBSY]
+    within <- which(x >= start_OBSY & x <= end_OBSY)
+    sy[within] <- obs_year[within]
   }
   return(sy)
+}
+
+#' Date of a season boundary in each year
+#'
+#' @description Builds the date of a season boundary (start or end) for each
+#' value of \code{years}. If \code{day} does not exist in \code{month} for a
+#' given year (e.g. 31 April, or 29 February in a non-leap year), the last day
+#' of \code{month} in that year is used instead.
+#'
+#' @param years numeric vector of years
+#' @param month numeric month of the boundary
+#' @param day   numeric day of the boundary
+#'
+#' @return vector of class \code{Date}, the same length as \code{years};
+#' \code{NA} where \code{years} is \code{NA}
+#'
+#' @keywords internal
+#' @importFrom lubridate make_date days_in_month
+.season_boundary <- function(years, month, day) {
+  # Only compute once per unique year, as years is often very long
+  unique_years <- unique(years)
+  first_of_month <- lubridate::make_date(year = unique_years, month = month,
+                                         day = 1)
+  last_day <- lubridate::days_in_month(first_of_month)
+  boundary <- lubridate::make_date(year = unique_years, month = month,
+                                   day = pmin(day, last_day))
+  return(boundary[match(years, unique_years)])
 }

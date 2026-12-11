@@ -25,7 +25,9 @@ column \code{date}; ideally the data object is the result of a call to
 (inclusive); defaults to 15}
 
 \item{end_day}{numeric day of ending month defining season (inclusive);
-defaults to \code{start_day}}
+defaults to \code{start_day}. If a day does not exist in the month for a
+given year (e.g. 31 April), the last day of the month is used; see
+\code{\link{season_year}}}
 }
 \value{
 A copy of the passed \code{data} data frame with an additional
