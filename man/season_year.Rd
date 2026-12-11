@@ -28,7 +28,7 @@ the observation was made. For seasons that \emph{do} include the new year
 is, for a season spanning November through March, the value of
 \code{season_year} for observations in January, February, and March is the
 prior year (e.g. \code{season_year} for an observation on 1983-02-01 for a
-season spanning November through March would be 1984).
+season spanning November 1982 through March 1983 would be 1982).
 }
 \description{
 Value for season year for observation

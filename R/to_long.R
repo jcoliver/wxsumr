@@ -59,9 +59,11 @@ to_long <- function(data, keep_cols = 1, date_sep = "_") {
     tidyr::separate_wider_delim(cols = col_name, 
                                 names = c(NA, "datestring"), 
                                 delim = date_sep) |>
-    # Use as_date, specifying YYYYMMDD format
-    dplyr::mutate(date = lubridate::as_date(x = datestring,
-                                            format = "%Y%m%d")) |>
+    # Use as_date, specifying YYYYMMDD format. lubridate's own "failed to
+    # parse" warning is suppressed here; a more informative warning is issued
+    # below instead
+    dplyr::mutate(date = suppressWarnings(
+      lubridate::as_date(x = datestring, format = "%Y%m%d"))) |>
     # Drop the year, month, day columns
     dplyr::select(dplyr::all_of(keep_col_names), date, value)
   

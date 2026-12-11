@@ -27,7 +27,7 @@
 #' season starts. That is, for a season spanning November through March, the
 #' value of \code{season_year} for observations in January, February, and March
 #' is the prior year (e.g. \code{season_year} for an observation on 1983-02-01
-#' for a season spanning November through March would be 1984).
+#' for a season spanning November 1982 through March 1983 would be 1982).
 #'
 #' @examples
 #' \dontrun{
@@ -88,7 +88,7 @@ enumerate_seasons <- function(data, start_month, end_month, start_day = 15,
 #' is, for a season spanning November through March, the value of
 #' \code{season_year} for observations in January, February, and March is the
 #' prior year (e.g. \code{season_year} for an observation on 1983-02-01 for a
-#' season spanning November through March would be 1984).
+#' season spanning November 1982 through March 1983 would be 1982).
 #'
 #' @examples
 #' \dontrun{

@@ -318,3 +318,25 @@ test_that("complete_only uses last day of month for impossible end days", {
   expect_equal(nrow(result), 1)
   expect_equal(result$heatdays, 28)
 })
+
+test_that("binmean and binsd summarize bin shares across seasons", {
+  yearly <- list("2020" = c(10, 20, 30, 40, 50, 60, 70, 80),
+                 "2021" = c(10, 10, 10, 10, 50, 60, 70, 80))
+  values <- unlist(yearly, use.names = FALSE)
+  wide <- data.frame(hhid = 1, t(values))
+  names(wide)[-1] <- unlist(lapply(names(yearly), function(y) {
+    sprintf("tmp_%s01%02d", y, 1:8)
+  }))
+
+  long <- summarize_temperature(wide, start_month = 1, end_month = 1,
+                                start_day = 1, end_day = 8, bins = 2,
+                                wide = FALSE)
+  expect_equal(long$binmean_01, rep(mean(long$tempbin_01), 2))
+  expect_equal(long$binsd_01, rep(sd(long$tempbin_01), 2))
+  expect_equal(long$binmean_02, rep(mean(long$tempbin_02), 2))
+
+  wide_result <- summarize_temperature(wide, start_month = 1, end_month = 1,
+                                       start_day = 1, end_day = 8, bins = 2)
+  expect_equal(wide_result$binmean_01, mean(long$tempbin_01))
+  expect_false(any(grepl("^bin(mean|sd)_.*_20", names(wide_result))))
+})

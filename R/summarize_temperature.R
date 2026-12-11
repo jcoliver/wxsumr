@@ -108,8 +108,14 @@
 #'   \item{tempbin_XX}{Share of observed days in temperature bin XX,
 #'   where bins are defined by within-season percentiles and XX is a
 #'   zero-padded bin number (e.g. tempbin_01, tempbin_02)}
-#'   \item{binmean_XX}{Mean of temperature values for bin XX}
-#'   \item{binsd_XX}{Standard deviation of temperature values for bin XX}
+#'   \item{binmean_XX}{Mean, across all seasons for the site, of the share
+#'   of observed days in temperature bin XX (i.e. the mean of
+#'   \code{tempbin_XX}); the same value is repeated for every season of a
+#'   site}
+#'   \item{binsd_XX}{Standard deviation, across all seasons for the site, of
+#'   the share of observed days in temperature bin XX (i.e. the standard
+#'   deviation of \code{tempbin_XX}); the same value is repeated for every
+#'   season of a site}
 #'   \item{dev_gdd}{Deviation of GDD from the rolling mean of the
 #'   preceding \code{lr_years} seasons}
 #'   \item{z_gdd}{Z-score of GDD relative to the preceding
@@ -130,7 +136,9 @@
 #'
 #' If \code{wide = TRUE}, each season-specific statistic is represented
 #' by a separate column for each year, with the year appended to the
-#' column name (e.g. \code{mean_1997}, \code{gdd_1997}).
+#' column name (e.g. \code{mean_1997}, \code{gdd_1997}). The
+#' \code{binmean_XX} and \code{binsd_XX} columns summarize all seasons, so
+#' they appear once per site, without a year suffix.
 #'
 #' @examples
 #' \dontrun{

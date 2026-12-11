@@ -53,6 +53,7 @@ test_that("to_long respects date_sep", {
 
 test_that("to_long warns and returns NA for impossible dates", {
   bad <- data.frame(hhid = 1, rf_20200230 = 1, rf_20200301 = 2)
+  # Exactly one warning, from to_long itself
   warnings <- character(0)
   result <- withCallingHandlers(
     to_long(bad),
@@ -60,7 +61,8 @@ test_that("to_long warns and returns NA for impossible dates", {
       warnings <<- c(warnings, conditionMessage(w))
       invokeRestart("muffleWarning")
     })
-  expect_true(any(grepl("could not be parsed into dates", warnings)))
+  expect_length(warnings, 1)
+  expect_match(warnings, "could not be parsed into dates")
   expect_true(is.na(result$date[1]))
   expect_equal(result$date[2], as.Date("2020-03-01"))
 })

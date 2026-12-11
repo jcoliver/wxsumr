@@ -39,7 +39,7 @@ subsequent March), \code{season_year} is defined as the year in which the
 season starts. That is, for a season spanning November through March, the
 value of \code{season_year} for observations in January, February, and March
 is the prior year (e.g. \code{season_year} for an observation on 1983-02-01
-for a season spanning November through March would be 1984).
+for a season spanning November 1982 through March 1983 would be 1982).
 }
 \description{
 \code{enumerate_seasons} categorizes rows by an annual season
