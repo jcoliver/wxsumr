@@ -12,7 +12,8 @@ summarize_temperature(
   end_day = start_day,
   gdd_low = 10,
   gdd_high = 30,
-  kdd_threshold,
+  heat_threshold = 30,
+  kdd_base = NULL,
   bins = 4,
   lr_years = 10,
   na_rm = TRUE,
@@ -41,9 +42,9 @@ days (inclusive); defaults to 10}
 \item{gdd_high}{numeric upper bound for calculating growing degree
 days (inclusive); defaults to 30}
 
-\item{kdd_threshold}{numeric threshold temperature for calculating
+\item{kdd_base}{numeric threshold temperature for calculating
 killing degree days; for each observed day, the contribution to KDD is
-\code{max(value - kdd_threshold, 0)}}
+\code{max(value - kdd_base, 0)}}
 
 \item{bins}{integer number of temperature bins to compute from
 within-season percentiles; must be between 1 and 42; defaults to 4}
@@ -82,7 +83,7 @@ If \code{wide = FALSE}, returns values for each year for each site:
   the sum of min(max(value - gdd_low, 0),
   gdd_high - gdd_low) across all observed days}
   \item{kdd}{Killing degree days for the season, calculated as
-  the sum of max(value - kdd_threshold, 0) across all observed days}
+  the sum of max(value - kdd_base, 0) across all observed days}
   \item{tempbin_XX}{Share of observed days in temperature bin XX,
   where bins are defined by within-season percentiles and XX is a
   zero-padded bin number (e.g. tempbin_01, tempbin_02)}
@@ -122,8 +123,8 @@ for each observed day, the contribution is
 GDD for the season is the sum of daily contributions.
 
 Killing degree days (KDD) are calculated as the cumulative sum of
-degrees above \code{kdd_threshold}: for each observed day, the
-contribution is \code{max(value - kdd_threshold, 0)}. KDD for the
+degrees above \code{kdd_base}: for each observed day, the
+contribution is \code{max(value - kdd_base, 0)}. KDD for the
 season is the sum of daily contributions.
 
 Temperature bins are computed from within-season percentiles. With
@@ -148,7 +149,7 @@ temp_summary <- summarize_temperature(
   temperature = temp,
   start_month = 3,
   end_month = 11,
-  kdd_threshold = 30
+  kdd_base = 30
 )
 
 # Same season, long format output
@@ -156,7 +157,7 @@ temp_summary <- summarize_temperature(
   temperature = temp,
   start_month = 3,
   end_month = 11,
-  kdd_threshold = 30,
+  kdd_base = 30,
   wide = FALSE
 )
 
@@ -167,7 +168,7 @@ temp_summary <- summarize_temperature(
   end_month = 3,
   start_day = 15,
   end_day = 15,
-  kdd_threshold = 30
+  kdd_base = 30
 )
 }
 

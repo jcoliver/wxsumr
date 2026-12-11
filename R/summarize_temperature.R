@@ -18,8 +18,8 @@
 #' GDD for the season is the sum of daily contributions.
 #'
 #' Killing degree days (KDD) are calculated as the cumulative sum of
-#' degrees above \code{kdd_threshold}: for each observed day, the
-#' contribution is \code{max(value - kdd_threshold, 0)}. KDD for the
+#' degrees above \code{kdd_base}: for each observed day, the
+#' contribution is \code{max(value - kdd_base, 0)}. KDD for the
 #' season is the sum of daily contributions.
 #'
 #' Temperature bins are computed from within-season percentiles. With
@@ -48,9 +48,9 @@
 #' days (inclusive); defaults to 10
 #' @param gdd_high numeric upper bound for calculating growing degree
 #' days (inclusive); defaults to 30
-#' @param kdd_threshold numeric threshold temperature for calculating
+#' @param kdd_base numeric threshold temperature for calculating
 #' killing degree days; for each observed day, the contribution to KDD is
-#' \code{max(value - kdd_threshold, 0)}
+#' \code{max(value - kdd_base, 0)}
 #' @param bins          integer number of temperature bins to compute from
 #' within-season percentiles; must be between 1 and 42; defaults to 4
 #' @param lr_years      integer number of strictly preceding years used to
@@ -81,7 +81,7 @@
 #'   the sum of min(max(value - gdd_low, 0),
 #'   gdd_high - gdd_low) across all observed days}
 #'   \item{kdd}{Killing degree days for the season, calculated as
-#'   the sum of max(value - kdd_threshold, 0) across all observed days}
+#'   the sum of max(value - kdd_base, 0) across all observed days}
 #'   \item{tempbin_XX}{Share of observed days in temperature bin XX,
 #'   where bins are defined by within-season percentiles and XX is a
 #'   zero-padded bin number (e.g. tempbin_01, tempbin_02)}
@@ -108,7 +108,7 @@
 #'   temperature = temp,
 #'   start_month = 3,
 #'   end_month = 11,
-#'   kdd_threshold = 30
+#'   kdd_base = 30
 #' )
 #'
 #' # Same season, long format output
@@ -116,7 +116,7 @@
 #'   temperature = temp,
 #'   start_month = 3,
 #'   end_month = 11,
-#'   kdd_threshold = 30,
+#'   kdd_base = 30,
 #'   wide = FALSE
 #' )
 #'
@@ -127,7 +127,7 @@
 #'   end_month = 3,
 #'   start_day = 15,
 #'   end_day = 15,
-#'   kdd_threshold = 30
+#'   kdd_base = 30
 #' )
 #' }
 #'
@@ -138,7 +138,8 @@
 summarize_temperature <- function(temperature, start_month, end_month,
                      start_day = 1, end_day = start_day,
                      gdd_low = 10, gdd_high = 30,
-                     kdd_threshold,
+                     heat_threshold = 30,
+                     kdd_base = NULL,
                      bins = 4, lr_years = 10,
                      na_rm = TRUE, wide = TRUE,
                      id_index = 1, date_sep = "_", complete_only = TRUE) {
@@ -146,13 +147,23 @@ summarize_temperature <- function(temperature, start_month, end_month,
   if (gdd_high <= gdd_low) {
     stop("gdd_high (", gdd_high, ") must be greater than gdd_low (", gdd_low, ")")
   }
-  if (!is.numeric(kdd_threshold) || length(kdd_threshold) != 1) {
-    stop("kdd_threshold must be a single numeric value")
+  if (!is.numeric(heat_threshold) || length(heat_threshold) != 1) {
+    stop("heat_threshold must be a single numeric value")
   }
   if (bins != floor(bins) || bins < 1 || bins > 42) {
     stop("bins must be an integer between 1 and 42; bins = ", bins)
   } else { # Make sure bins is really an integer (paranoid much?)
     bins <- as.integer(floor(bins))
+  }
+  
+  # Set kdd_base to heat_threshold if the former is null
+  if (is.null(kdd_base)) {
+    kdd_base <- heat_threshold
+  } else { # Another check, just in case users provided invalid KDD base
+    if (!is.numeric(kdd_base) || length(kdd_base) != 1) {
+      kdd_base <- heat_threshold
+      stop("If provided, kdd_base must be a single numeric value")
+    }
   }
   
   # Extract name of column with site id
@@ -209,7 +220,11 @@ summarize_temperature <- function(temperature, start_month, end_month,
       gdd = sum(pmin(pmax(value - gdd_low, 0, na.rm = na_rm), 
                      gdd_range, na.rm = na_rm),
                 na.rm = na_rm),
-      kdd = sum(pmax(value - kdd_threshold, 0), na.rm = na_rm),
+      heatdays = sum(x = value >= heat_threshold, na.rm = na_rm),
+      pct_heatdays = sum(x = value >= rain_threshold, na.rm = na_rm) /
+        dplyr::n(),
+      # TODO: Add heat interval calc here
+      kdd = sum(pmax(value - kdd_base, 0), na.rm = na_rm),
       .groups = "drop")
   
   # Temperature bins per season

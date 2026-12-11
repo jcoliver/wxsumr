@@ -176,14 +176,17 @@ summarize_rainfall <- function(rain, start_month, end_month,
       raindays = sum(x = value >= rain_threshold, na.rm = na_rm),
       pct_raindays = sum(x = value >= rain_threshold, na.rm = na_rm) /
         dplyr::n(),
-      dry = dry_interval(
-        x = value, rain_cutoff = rain_threshold,
+      dry = longest_interval(
+        x = value, threshold = rain_threshold,
+        direction = "less", inclusive = FALSE,
         period = "mid", na_rm = na_rm),
-      dry_start = dry_interval(
-        x = value, rain_cutoff = rain_threshold,
+      dry_start = longest_interval(
+        x = value, threshold = rain_threshold,
+        direction = "less", inclusive = FALSE,
         period = "start", na_rm = na_rm),
-      dry_end = dry_interval(
-        x = value, rain_cutoff = rain_threshold,
+      dry_end = longest_interval(
+        x = value, threshold = rain_threshold,
+        direction = "less", inclusive = FALSE,
         period = "end", na_rm = na_rm),
       .groups = "drop")
   
